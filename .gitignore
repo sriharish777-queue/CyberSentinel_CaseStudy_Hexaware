@@ -485,6 +485,9 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+<<<<<<< HEAD
 
 # Local database configuration
 appsettings.json
+=======
+>>>>>>> 42710c81d00045ea25c82fd43ea711dac493d3b4
