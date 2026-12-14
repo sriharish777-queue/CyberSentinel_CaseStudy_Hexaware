@@ -71,7 +71,7 @@ namespace Services.Operations
             }
         }
 
-        public void EvaluateCorrelation(int sourceId)
+        public string EvaluateCorrelation(int sourceId)
         {
             lock (lockObject)
             {
@@ -89,9 +89,11 @@ namespace Services.Operations
                     throw new LogSourceOfflineException(
                         "Log source is offline");
                 }
+
                 if (source.Status != "Active")
                 {
-                    return;
+                    return $"No incident created for Source ID " +
+                           $"{sourceId}. Source is not active.";
                 }
 
                 // Initialize only if not already initialized
@@ -105,7 +107,8 @@ namespace Services.Operations
 
                 if (rules.Count == 0)
                 {
-                    return;
+                    return $"No incident created for Source ID " +
+                           $"{sourceId}. No active rules available.";
                 }
 
                 // Retrieve latest event timestamp
@@ -115,7 +118,8 @@ namespace Services.Operations
 
                 if (!latestEventTime.HasValue)
                 {
-                    return;
+                    return $"No incident created for Source ID " +
+                           $"{sourceId}. No events available.";
                 }
 
                 // Find maximum correlation window
@@ -137,14 +141,21 @@ namespace Services.Operations
 
                 if (events.Count == 0)
                 {
-                    return;
+                    return $"No incident created for Source ID " +
+                           $"{sourceId}. No events available.";
                 }
+
+                int matchedRules = 0;
+                int createdIncidents = 0;
+                int existingIncidents = 0;
 
                 // Evaluate all active rules
                 foreach (CorrelationRule rule in rules)
                 {
                     if (rule.Evaluate(events))
                     {
+                        matchedRules++;
+
                         if (!dao.HasOpenIncident(
                             source.ClientId, rule.RuleId))
                         {
@@ -152,9 +163,40 @@ namespace Services.Operations
                                 source.ClientId,
                                 rule.RuleId,
                                 "High");
+
+                            createdIncidents++;
+                        }
+                        else
+                        {
+                            existingIncidents++;
                         }
                     }
                 }
+
+                // Return evaluation result
+                if (createdIncidents > 0)
+                {
+                    return $"Incident created successfully " +
+                           $"for Source ID {sourceId}.\n" +
+                           $"Source Name: {source.SourceName}\n" +
+                           $"Matched Rules: {matchedRules}\n" +
+                           $"New Incidents: {createdIncidents}\n" +
+                           $"Existing Open Incidents: " +
+                           $"{existingIncidents}";
+                }
+
+                if (existingIncidents > 0)
+                {
+                    return $"No new incident created for " +
+                           $"Source ID {sourceId}.\n" +
+                           "Correlation rule matched, but an open " +
+                           "incident already exists for the client " +
+                           "and rule.";
+                }
+
+                return $"No incident created for Source ID " +
+                       $"{sourceId}.\n" +
+                       "Reason: No correlation rules matched.";
             }
         }
     }

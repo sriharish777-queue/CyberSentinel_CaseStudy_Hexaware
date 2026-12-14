@@ -8,6 +8,7 @@ namespace Dao
         // Client operations
 
         List<Client> GetAllClients();
+        int InsertClient(Client client);
 
         bool ClientExists(int clientId);
 
@@ -47,6 +48,8 @@ namespace Dao
         // Security event operations
 
         long InsertSecurityEvent(SecurityEvent securityEvent);
+
+        List<SecurityEvent> GetAllSecurityEvents();
         void InsertSecurityEventsBatch(List<SecurityEvent> events);
         Dictionary<int, long> GetEventCountsBySource(DateTime? since = null);
 

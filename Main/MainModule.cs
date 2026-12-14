@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Entity;
 using Services;
-using Exceptions;
-using Microsoft.Data.SqlClient;
 
 namespace Main
 {
@@ -17,50 +15,25 @@ namespace Main
             this.service = service;
         }
 
+        // =====================================
         // MAIN MENU
+        // =====================================
 
         public void Run()
         {
             while (true)
             {
-                Console.WriteLine(
-                    "\n========== CYBERSENTINEL ==========");
-
-                Console.WriteLine("1. Register Log Source");
-                Console.WriteLine("2. Update Correlation Rule");
-                Console.WriteLine("3. Ingest Security Event");
-                Console.WriteLine("4. Evaluate Correlation");
-                Console.WriteLine("5. Raise Incident");
-                Console.WriteLine("6. Assign Incident");
-                Console.WriteLine("7. Close Incident");
-                Console.WriteLine("8. Suppress Log Source");
-                Console.WriteLine("9. Unsuppress Log Source");
-                Console.WriteLine("10. Register Analyst");
-                Console.WriteLine("11. Simulate Security Events");
-                Console.WriteLine("12. View Clients");
-                Console.WriteLine("13. View Log Sources");
-                Console.WriteLine("14. View Analysts");
-                Console.WriteLine("15. View Correlation Rules");
-
-                Console.WriteLine(
-                    "\n========== ANALYTICS ==========");
-
-                Console.WriteLine("16. Get Sources By Status");
-                Console.WriteLine("17. Incident Count By Severity");
-                Console.WriteLine("18. Get Silent Sources");
-                Console.WriteLine("19. Most Affected Clients");
-
-                Console.WriteLine(
-                    "\n========== REAL-TIME PROCESSING ==========");
-
-                Console.WriteLine("20. Real-Time Event Simulation");
-                Console.WriteLine("21. Client Threat Summary");
-                Console.WriteLine("22. SOC Dashboard");
-
-                Console.WriteLine("\n0. Exit");
-
-                Console.WriteLine(
-                    "==========================================");
+                Console.WriteLine("\n===== CYBERSENTINEL =====");
+                Console.WriteLine("1. Client Operations");
+                Console.WriteLine("2. Analyst Operations");
+                Console.WriteLine("3. Log Source Operations");
+                Console.WriteLine("4. Correlation Rule Operations");
+                Console.WriteLine("5. Security Event Operations");
+                Console.WriteLine("6. Incident Operations");
+                Console.WriteLine("7. Analytics");
+                Console.WriteLine("8. Real-Time Processing");
+                Console.WriteLine("9. SOC Dashboard");
+                Console.WriteLine("0. Exit");
 
                 Console.Write("Enter your choice: ");
 
@@ -69,101 +42,45 @@ namespace Main
                 if (input == null)
                     return;
 
-                if (!int.TryParse(input, out int choice))
-                {
-                    Console.WriteLine("Invalid input");
-                    continue;
-                }
-
                 try
                 {
+                    int choice = int.Parse(input);
+
                     switch (choice)
                     {
                         case 1:
-                            RegisterLogSource();
+                            ClientOperations();
                             break;
 
                         case 2:
-                            UpdateCorrelationRule();
+                            AnalystOperations();
                             break;
 
                         case 3:
-                            IngestEvent();
+                            LogSourceOperations();
                             break;
 
                         case 4:
-                            EvaluateCorrelation();
+                            CorrelationRuleOperations();
                             break;
 
                         case 5:
-                            RaiseIncident();
+                            SecurityEventOperations();
                             break;
 
                         case 6:
-                            AssignIncident();
+                            IncidentOperations();
                             break;
 
                         case 7:
-                            CloseIncident();
+                            AnalyticsOperations();
                             break;
 
                         case 8:
-                            SuppressLogSource();
+                            RealTimeOperations();
                             break;
 
                         case 9:
-                            UnsuppressLogSource();
-                            break;
-
-                        case 10:
-                            RegisterAnalyst();
-                            break;
-
-                        case 11:
-                            SimulateEvents();
-                            break;
-
-                        case 12:
-                            ViewClients();
-                            break;
-
-                        case 13:
-                            ViewLogSources();
-                            break;
-
-                        case 14:
-                            ViewAnalysts();
-                            break;
-
-                        case 15:
-                            ViewCorrelationRules();
-                            break;
-
-                        case 16:
-                            GetSourcesByStatus();
-                            break;
-
-                        case 17:
-                            GetIncidentCountBySeverity();
-                            break;
-
-                        case 18:
-                            GetSilentSources();
-                            break;
-
-                        case 19:
-                            GetMostAffectedClients();
-                            break;
-
-                        case 20:
-                            RunRealTimeSimulation();
-                            break;
-
-                        case 21:
-                            ViewClientThreatSummary();
-                            break;
-
-                        case 22:
                             ViewSocDashboard();
                             break;
 
@@ -177,26 +94,54 @@ namespace Main
                             break;
                     }
                 }
-                catch (LogSourceNotFoundException ex)
+                catch (Exception ex)
                 {
                     Console.WriteLine("Error: " + ex.Message);
                 }
-                catch (LogSourceOfflineException ex)
+            }
+        }
+
+        // =====================================
+        // CLIENT OPERATIONS MENU
+        // =====================================
+
+        private void ClientOperations()
+        {
+            while (true)
+            {
+                Console.WriteLine("\n===== CLIENT OPERATIONS =====");
+                Console.WriteLine("1. Register Client");
+                Console.WriteLine("2. View All Clients");
+                Console.WriteLine("0. Back to Main Menu");
+
+                Console.Write("Enter your choice: ");
+
+                string? input = Console.ReadLine();
+
+                if (input == null)
+                    return;
+
+                try
                 {
-                    Console.WriteLine("Error: " + ex.Message);
-                }
-                catch (SqlException ex)
-                {
-                    Console.WriteLine(
-                        "Database Error: " + ex.Message);
-                }
-                catch (FormatException)
-                {
-                    Console.WriteLine("Invalid input format");
-                }
-                catch (ArgumentException ex)
-                {
-                    Console.WriteLine("Error: " + ex.Message);
+                    int choice = int.Parse(input);
+
+                    switch (choice)
+                    {
+                        case 1:
+                            RegisterClient();
+                            break;
+
+                        case 2:
+                            ViewClients();
+                            break;
+
+                        case 0:
+                            return;
+
+                        default:
+                            Console.WriteLine("Invalid choice");
+                            break;
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -206,7 +151,495 @@ namespace Main
         }
 
         // =====================================
-        // 1. REGISTER LOG SOURCE
+        // ANALYST OPERATIONS MENU
+        // =====================================
+
+        private void AnalystOperations()
+        {
+            while (true)
+            {
+                Console.WriteLine("\n===== ANALYST OPERATIONS =====");
+                Console.WriteLine("1. Register Analyst");
+                Console.WriteLine("2. View All Analysts");
+                Console.WriteLine("0. Back to Main Menu");
+
+                Console.Write("Enter your choice: ");
+
+                string? input = Console.ReadLine();
+
+                if (input == null)
+                    return;
+
+                try
+                {
+                    int choice = int.Parse(input);
+
+                    switch (choice)
+                    {
+                        case 1:
+                            RegisterAnalyst();
+                            break;
+
+                        case 2:
+                            ViewAnalysts();
+                            break;
+
+                        case 0:
+                            return;
+
+                        default:
+                            Console.WriteLine("Invalid choice");
+                            break;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error: " + ex.Message);
+                }
+            }
+        }
+
+        // =====================================
+        // LOG SOURCE OPERATIONS MENU
+        // =====================================
+
+        private void LogSourceOperations()
+        {
+            while (true)
+            {
+                Console.WriteLine("\n===== LOG SOURCE OPERATIONS =====");
+                Console.WriteLine("1. Register Log Source");
+                Console.WriteLine("2. View All Log Sources");
+                Console.WriteLine("3. Suppress Log Source");
+                Console.WriteLine("4. Unsuppress Log Source");
+                Console.WriteLine("0. Back to Main Menu");
+
+                Console.Write("Enter your choice: ");
+
+                string? input = Console.ReadLine();
+
+                if (input == null)
+                    return;
+
+                try
+                {
+                    int choice = int.Parse(input);
+
+                    switch (choice)
+                    {
+                        case 1:
+                            RegisterLogSource();
+                            break;
+
+                        case 2:
+                            ViewLogSources();
+                            break;
+
+                        case 3:
+                            SuppressLogSource();
+                            break;
+
+                        case 4:
+                            UnsuppressLogSource();
+                            break;
+
+                        case 0:
+                            return;
+
+                        default:
+                            Console.WriteLine("Invalid choice");
+                            break;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error: " + ex.Message);
+                }
+            }
+        }
+
+        // =====================================
+        // CORRELATION RULE OPERATIONS MENU
+        // =====================================
+
+        private void CorrelationRuleOperations()
+        {
+            while (true)
+            {
+                Console.WriteLine("\n===== CORRELATION RULE OPERATIONS =====");
+                Console.WriteLine("1. Update Correlation Rule");
+                Console.WriteLine("2. View Correlation Rules");
+                Console.WriteLine("3. Evaluate Correlation");
+                Console.WriteLine("0. Back to Main Menu");
+
+                Console.Write("Enter your choice: ");
+
+                string? input = Console.ReadLine();
+
+                if (input == null)
+                    return;
+
+                try
+                {
+                    int choice = int.Parse(input);
+
+                    switch (choice)
+                    {
+                        case 1:
+                            UpdateCorrelationRule();
+                            break;
+
+                        case 2:
+                            ViewCorrelationRules();
+                            break;
+
+                        case 3:
+                            EvaluateCorrelation();
+                            break;
+
+                        case 0:
+                            return;
+
+                        default:
+                            Console.WriteLine("Invalid choice");
+                            break;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error: " + ex.Message);
+                }
+            }
+        }
+
+        // =====================================
+        // SECURITY EVENT OPERATIONS MENU
+        // =====================================
+
+        private void SecurityEventOperations()
+        {
+            while (true)
+            {
+                Console.WriteLine("\n===== SECURITY EVENT OPERATIONS =====");
+                Console.WriteLine("1. Ingest Security Event");
+                Console.WriteLine("2. Simulate Security Events");
+                Console.WriteLine("3. View All Security Events");
+                Console.WriteLine("4. View Events By Source ID");
+                Console.WriteLine("0. Back to Main Menu");
+
+                Console.Write("Enter your choice: ");
+
+                string? input = Console.ReadLine();
+
+                if (input == null)
+                    return;
+
+                try
+                {
+                    int choice = int.Parse(input);
+
+                    switch (choice)
+                    {
+                        case 1:
+                            IngestEvent();
+                            break;
+
+                        case 2:
+                            SimulateEvents();
+                            break;
+
+                        case 3:
+                            ViewSecurityEvents();
+                            break;
+
+                        case 4:
+                            ViewEventsBySource();
+                            break;
+
+                        case 0:
+                            return;
+
+                        default:
+                            Console.WriteLine("Invalid choice");
+                            break;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error: " + ex.Message);
+                }
+            }
+        }
+
+        // =====================================
+        // INCIDENT OPERATIONS MENU
+        // =====================================
+
+        private void IncidentOperations()
+        {
+            while (true)
+            {
+                Console.WriteLine("\n===== INCIDENT OPERATIONS =====");
+                Console.WriteLine("1. Raise Incident");
+                Console.WriteLine("2. Assign Incident");
+                Console.WriteLine("3. Close Incident");
+                Console.WriteLine("4. View All Incidents");
+                Console.WriteLine("0. Back to Main Menu");
+
+                Console.Write("Enter your choice: ");
+
+                string? input = Console.ReadLine();
+
+                if (input == null)
+                    return;
+
+                try
+                {
+                    int choice = int.Parse(input);
+
+                    switch (choice)
+                    {
+                        case 1:
+                            RaiseIncident();
+                            break;
+
+                        case 2:
+                            AssignIncident();
+                            break;
+
+                        case 3:
+                            CloseIncident();
+                            break;
+
+                        case 4:
+                            DisplayIncidents();
+                            break;
+
+                        case 0:
+                            return;
+
+                        default:
+                            Console.WriteLine("Invalid choice");
+                            break;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error: " + ex.Message);
+                }
+            }
+        }
+
+        // =====================================
+        // ANALYTICS MENU
+        // =====================================
+
+        private void AnalyticsOperations()
+        {
+            while (true)
+            {
+                Console.WriteLine("\n===== ANALYTICS =====");
+                Console.WriteLine("1. Get Sources By Status");
+                Console.WriteLine("2. Incident Count By Severity");
+                Console.WriteLine("3. Get Silent Sources");
+                Console.WriteLine("4. Most Affected Clients");
+                Console.WriteLine("0. Back to Main Menu");
+
+                Console.Write("Enter your choice: ");
+
+                string? input = Console.ReadLine();
+
+                if (input == null)
+                    return;
+
+                try
+                {
+                    int choice = int.Parse(input);
+
+                    switch (choice)
+                    {
+                        case 1:
+                            GetSourcesByStatus();
+                            break;
+
+                        case 2:
+                            GetIncidentCountBySeverity();
+                            break;
+
+                        case 3:
+                            GetSilentSources();
+                            break;
+
+                        case 4:
+                            GetMostAffectedClients();
+                            break;
+
+                        case 0:
+                            return;
+
+                        default:
+                            Console.WriteLine("Invalid choice");
+                            break;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error: " + ex.Message);
+                }
+            }
+        }
+
+        // =====================================
+        // REAL-TIME PROCESSING MENU
+        // =====================================
+
+        private void RealTimeOperations()
+        {
+            while (true)
+            {
+                Console.WriteLine("\n===== REAL-TIME PROCESSING =====");
+                Console.WriteLine("1. Real-Time Event Simulation");
+                Console.WriteLine("2. Client Threat Summary");
+                Console.WriteLine("0. Back to Main Menu");
+
+                Console.Write("Enter your choice: ");
+
+                string? input = Console.ReadLine();
+
+                if (input == null)
+                    return;
+
+                try
+                {
+                    int choice = int.Parse(input);
+
+                    switch (choice)
+                    {
+                        case 1:
+                            RunRealTimeSimulation();
+                            break;
+
+                        case 2:
+                            ViewClientThreatSummary();
+                            break;
+
+                        case 0:
+                            return;
+
+                        default:
+                            Console.WriteLine("Invalid choice");
+                            break;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error: " + ex.Message);
+                }
+            }
+        }
+
+        // =====================================
+        // REGISTER CLIENT
+        // =====================================
+
+        private void RegisterClient()
+        {
+            Console.WriteLine("\n===== REGISTER CLIENT =====");
+
+            Console.Write("Enter Company Name: ");
+            string companyName = Console.ReadLine() ?? "";
+
+            Client client = new Client
+            {
+                CompanyName = companyName
+            };
+
+            int clientId = service.RegisterClient(client);
+
+            Console.WriteLine("Client registered successfully.");
+            Console.WriteLine($"Client ID: {clientId}");
+            Console.WriteLine($"Company Name: {client.CompanyName}");
+        }
+
+        // =====================================
+        // VIEW ALL CLIENTS
+        // =====================================
+
+        private void ViewClients()
+        {
+            List<Client> clients = service.ViewClients();
+
+            Console.WriteLine("\n===== CLIENTS =====");
+
+            if (clients.Count == 0)
+            {
+                Console.WriteLine("No clients available");
+                return;
+            }
+
+            foreach (Client client in clients)
+            {
+                Console.WriteLine(
+                    $"Client ID: {client.ClientId} | " +
+                    $"Company: {client.CompanyName}");
+            }
+        }
+
+        // =====================================
+        // REGISTER ANALYST
+        // =====================================
+
+        private void RegisterAnalyst()
+        {
+            Console.Write("Enter First Name: ");
+            string firstName = Console.ReadLine()!;
+
+            Console.Write("Enter Last Name: ");
+            string lastName = Console.ReadLine()!;
+
+            Console.Write("Enter Email: ");
+            string email = Console.ReadLine()!;
+
+            Analyst analyst = new Analyst
+            {
+                FirstName = firstName,
+                LastName = lastName,
+                Email = email
+            };
+
+            int analystId = service.RegisterAnalyst(analyst);
+
+            Console.WriteLine("Analyst registered successfully");
+            Console.WriteLine("Generated Analyst ID: " + analystId);
+        }
+
+        // =====================================
+        // VIEW ALL ANALYSTS
+        // =====================================
+
+        private void ViewAnalysts()
+        {
+            List<Analyst> analysts = service.ViewAnalysts();
+
+            Console.WriteLine("\n===== ANALYSTS =====");
+
+            if (analysts.Count == 0)
+            {
+                Console.WriteLine("No analysts available");
+                return;
+            }
+
+            foreach (Analyst analyst in analysts)
+            {
+                Console.WriteLine(
+                    $"Analyst ID: {analyst.AnalystId} | " +
+                    $"Name: {analyst.FirstName} {analyst.LastName} | " +
+                    $"Email: {analyst.Email}");
+            }
+        }
+
+        // =====================================
+        // REGISTER LOG SOURCE
         // =====================================
 
         private void RegisterLogSource()
@@ -232,15 +665,60 @@ namespace Main
 
             int sourceId = service.RegisterLogSource(source);
 
-            Console.WriteLine(
-                "Log source registered successfully");
-
-            Console.WriteLine(
-                "Generated Source ID: " + sourceId);
+            Console.WriteLine("Log source registered successfully");
+            Console.WriteLine("Generated Source ID: " + sourceId);
         }
 
         // =====================================
-        // 2. UPDATE CORRELATION RULE
+        // VIEW ALL LOG SOURCES
+        // =====================================
+
+        private void ViewLogSources()
+        {
+            List<LogSource> sources = service.ViewLogSources();
+
+            Console.WriteLine("\n===== LOG SOURCES =====");
+
+            DisplaySources(sources);
+        }
+
+        // =====================================
+        // SUPPRESS LOG SOURCE
+        // =====================================
+
+        private void SuppressLogSource()
+        {
+            ViewLogSources();
+
+            Console.Write("Enter Source ID: ");
+            int sourceId = Convert.ToInt32(Console.ReadLine());
+
+            Console.Write("Enter Suppression Reason: ");
+            string reason = Console.ReadLine()!;
+
+            service.SuppressLogSource(sourceId, reason);
+
+            Console.WriteLine("Log source suppressed successfully");
+        }
+
+        // =====================================
+        // UNSUPPRESS LOG SOURCE
+        // =====================================
+
+        private void UnsuppressLogSource()
+        {
+            ViewLogSources();
+
+            Console.Write("Enter Source ID: ");
+            int sourceId = Convert.ToInt32(Console.ReadLine());
+
+            service.UnsuppressLogSource(sourceId);
+
+            Console.WriteLine("Log source activated successfully");
+        }
+
+        // =====================================
+        // UPDATE CORRELATION RULE
         // =====================================
 
         private void UpdateCorrelationRule()
@@ -250,8 +728,7 @@ namespace Main
 
             if (rules.Count == 0)
             {
-                Console.WriteLine(
-                    "No correlation rules available");
+                Console.WriteLine("No correlation rules available");
                 return;
             }
 
@@ -273,15 +750,11 @@ namespace Main
                 return;
             }
 
-            Console.WriteLine(
-                "Current Rule Name: " + rule.RuleName);
-
-            Console.WriteLine(
-                "Current Window: " + rule.WindowSeconds);
+            Console.WriteLine("Current Rule Name: " + rule.RuleName);
+            Console.WriteLine("Current Window: " + rule.WindowSeconds);
 
             Console.Write("Enter New Window Seconds: ");
-            int windowSeconds =
-                Convert.ToInt32(Console.ReadLine());
+            int windowSeconds = Convert.ToInt32(Console.ReadLine());
 
             if (windowSeconds <= 0)
             {
@@ -297,12 +770,56 @@ namespace Main
 
             service.UpdateCorrelationRule(rule);
 
-            Console.WriteLine(
-                "Correlation rule updated successfully");
+            Console.WriteLine("Correlation rule updated successfully");
         }
 
         // =====================================
-        // 3. INGEST SECURITY EVENT
+        // VIEW CORRELATION RULES
+        // =====================================
+
+        private void ViewCorrelationRules()
+        {
+            List<CorrelationRule> rules =
+                service.ViewCorrelationRules();
+
+            Console.WriteLine("\n===== CORRELATION RULES =====");
+
+            if (rules.Count == 0)
+            {
+                Console.WriteLine("No correlation rules available");
+                return;
+            }
+
+            foreach (CorrelationRule rule in rules)
+            {
+                Console.WriteLine(
+                    $"Rule ID: {rule.RuleId} | " +
+                    $"Name: {rule.RuleName} | " +
+                    $"Type: {rule.GetType().Name} | " +
+                    $"Description: {rule.PatternDescription} | " +
+                    $"Window: {rule.WindowSeconds}s | " +
+                    $"Active: {rule.Active}");
+            }
+        }
+
+        // =====================================
+        // EVALUATE CORRELATION
+        // =====================================
+
+        private void EvaluateCorrelation()
+        {
+            ViewLogSources();
+
+            Console.Write("Enter Source ID: ");
+            int sourceId = Convert.ToInt32(Console.ReadLine());
+
+            string result = service.EvaluateCorrelation(sourceId);
+
+            Console.WriteLine(result);
+        }
+
+        // =====================================
+        // INGEST SECURITY EVENT
         // =====================================
 
         private void IngestEvent()
@@ -325,9 +842,7 @@ namespace Main
             Console.Write("Enter Event Type: ");
             string eventType = Console.ReadLine()!;
 
-            Console.Write(
-                "Enter Severity (Low/Medium/High/Critical): ");
-
+            Console.Write("Enter Severity (Low/Medium/High/Critical): ");
             string severity = Console.ReadLine()!;
 
             Console.Write("Enter Raw Message: ");
@@ -340,29 +855,57 @@ namespace Main
                 rawMessage,
                 DateTime.UtcNow);
 
-            Console.WriteLine(
-                "Event ingestion request completed");
+            Console.WriteLine("Event ingestion request completed");
         }
 
         // =====================================
-        // 4. EVALUATE CORRELATION
+        // SIMULATE SECURITY EVENTS
         // =====================================
 
-        private void EvaluateCorrelation()
+        private void SimulateEvents()
+        {
+            Console.WriteLine("Simulating security events...");
+
+            int count = service.SimulateEvents();
+
+            Console.WriteLine("Simulation completed successfully");
+            Console.WriteLine("Total Events Generated: " + count);
+        }
+
+        // =====================================
+        // VIEW ALL SECURITY EVENTS
+        // =====================================
+
+        private void ViewSecurityEvents()
+        {
+            List<SecurityEvent> events =
+                service.ViewSecurityEvents();
+
+            DisplaySecurityEvents(events);
+        }
+
+        // =====================================
+        // VIEW EVENTS BY SOURCE ID
+        // =====================================
+
+        private void ViewEventsBySource()
         {
             ViewLogSources();
 
             Console.Write("Enter Source ID: ");
             int sourceId = Convert.ToInt32(Console.ReadLine());
 
-            service.EvaluateCorrelation(sourceId);
+            List<SecurityEvent> events =
+                service.ViewEventsBySource(sourceId);
 
             Console.WriteLine(
-                "Correlation evaluation completed");
+                $"\nSecurity Events for Source ID: {sourceId}");
+
+            DisplaySecurityEvents(events);
         }
 
         // =====================================
-        // 5. RAISE INCIDENT
+        // RAISE INCIDENT
         // =====================================
 
         private void RaiseIncident()
@@ -376,9 +919,7 @@ namespace Main
             Console.Write("Enter Rule ID: ");
             int ruleId = Convert.ToInt32(Console.ReadLine());
 
-            Console.Write(
-                "Enter Severity (Low/Medium/High/Critical): ");
-
+            Console.Write("Enter Severity (Low/Medium/High/Critical): ");
             string severity = Console.ReadLine()!;
 
             int incidentId = service.RaiseIncident(
@@ -387,13 +928,11 @@ namespace Main
                 severity);
 
             Console.WriteLine("Incident raised successfully");
-
-            Console.WriteLine(
-                "Generated Incident ID: " + incidentId);
+            Console.WriteLine("Generated Incident ID: " + incidentId);
         }
 
         // =====================================
-        // 6. ASSIGN INCIDENT
+        // ASSIGN INCIDENT
         // =====================================
 
         private void AssignIncident()
@@ -402,21 +941,18 @@ namespace Main
             ViewAnalysts();
 
             Console.Write("Enter Incident ID: ");
-            int incidentId =
-                Convert.ToInt32(Console.ReadLine());
+            int incidentId = Convert.ToInt32(Console.ReadLine());
 
             Console.Write("Enter Analyst ID: ");
-            int analystId =
-                Convert.ToInt32(Console.ReadLine());
+            int analystId = Convert.ToInt32(Console.ReadLine());
 
             service.AssignIncident(incidentId, analystId);
 
-            Console.WriteLine(
-                "Incident assigned successfully");
+            Console.WriteLine("Incident assigned successfully");
         }
 
         // =====================================
-        // 7. CLOSE INCIDENT
+        // CLOSE INCIDENT
         // =====================================
 
         private void CloseIncident()
@@ -424,8 +960,7 @@ namespace Main
             DisplayIncidents();
 
             Console.Write("Enter Incident ID: ");
-            int incidentId =
-                Convert.ToInt32(Console.ReadLine());
+            int incidentId = Convert.ToInt32(Console.ReadLine());
 
             Console.Write("Enter Resolution Notes: ");
             string resolutionNotes = Console.ReadLine()!;
@@ -438,194 +973,12 @@ namespace Main
         }
 
         // =====================================
-        // 8. SUPPRESS LOG SOURCE
-        // =====================================
-
-        private void SuppressLogSource()
-        {
-            ViewLogSources();
-
-            Console.Write("Enter Source ID: ");
-            int sourceId = Convert.ToInt32(Console.ReadLine());
-
-            Console.Write("Enter Suppression Reason: ");
-            string reason = Console.ReadLine()!;
-
-            service.SuppressLogSource(sourceId, reason);
-
-            Console.WriteLine(
-                "Log source suppressed successfully");
-        }
-
-        // =====================================
-        // 9. UNSUPPRESS LOG SOURCE
-        // =====================================
-
-        private void UnsuppressLogSource()
-        {
-            ViewLogSources();
-
-            Console.Write("Enter Source ID: ");
-            int sourceId = Convert.ToInt32(Console.ReadLine());
-
-            service.UnsuppressLogSource(sourceId);
-
-            Console.WriteLine(
-                "Log source activated successfully");
-        }
-
-        // =====================================
-        // 10. REGISTER ANALYST
-        // =====================================
-
-        private void RegisterAnalyst()
-        {
-            Console.Write("Enter First Name: ");
-            string firstName = Console.ReadLine()!;
-
-            Console.Write("Enter Last Name: ");
-            string lastName = Console.ReadLine()!;
-
-            Console.Write("Enter Email: ");
-            string email = Console.ReadLine()!;
-
-            Analyst analyst = new Analyst
-            {
-                FirstName = firstName,
-                LastName = lastName,
-                Email = email
-            };
-
-            int analystId = service.RegisterAnalyst(analyst);
-
-            Console.WriteLine(
-                "Analyst registered successfully");
-
-            Console.WriteLine(
-                "Generated Analyst ID: " + analystId);
-        }
-
-        // =====================================
-        // 11. SIMULATE SECURITY EVENTS
-        // =====================================
-
-        private void SimulateEvents()
-        {
-            Console.WriteLine(
-                "Simulating security events...");
-
-            int count = service.SimulateEvents();
-
-            Console.WriteLine(
-                "Simulation completed successfully");
-
-            Console.WriteLine(
-                "Total Events Generated: " + count);
-        }
-
-        // =====================================
-        // 12. VIEW CLIENTS
-        // =====================================
-
-        private void ViewClients()
-        {
-            List<Client> clients = service.ViewClients();
-
-            Console.WriteLine("\n===== CLIENTS =====");
-
-            if (clients.Count == 0)
-            {
-                Console.WriteLine("No clients available");
-                return;
-            }
-
-            foreach (Client client in clients)
-            {
-                Console.WriteLine(
-                    $"Client ID: {client.ClientId} | " +
-                    $"Company: {client.CompanyName}");
-            }
-        }
-
-        // =====================================
-        // 13. VIEW LOG SOURCES
-        // =====================================
-
-        private void ViewLogSources()
-        {
-            List<LogSource> sources =
-                service.ViewLogSources();
-
-            Console.WriteLine("\n===== LOG SOURCES =====");
-
-            DisplaySources(sources);
-        }
-
-        // =====================================
-        // 14. VIEW ANALYSTS
-        // =====================================
-
-        private void ViewAnalysts()
-        {
-            List<Analyst> analysts = service.ViewAnalysts();
-
-            Console.WriteLine("\n===== ANALYSTS =====");
-
-            if (analysts.Count == 0)
-            {
-                Console.WriteLine("No analysts available");
-                return;
-            }
-
-            foreach (Analyst analyst in analysts)
-            {
-                Console.WriteLine(
-                    $"Analyst ID: {analyst.AnalystId} | " +
-                    $"Name: {analyst.FirstName} " +
-                    $"{analyst.LastName} | " +
-                    $"Email: {analyst.Email}");
-            }
-        }
-
-        // =====================================
-        // 15. VIEW CORRELATION RULES
-        // =====================================
-
-        private void ViewCorrelationRules()
-        {
-            List<CorrelationRule> rules =
-                service.ViewCorrelationRules();
-
-            Console.WriteLine(
-                "\n===== CORRELATION RULES =====");
-
-            if (rules.Count == 0)
-            {
-                Console.WriteLine(
-                    "No correlation rules available");
-                return;
-            }
-
-            foreach (CorrelationRule rule in rules)
-            {
-                Console.WriteLine(
-                    $"Rule ID: {rule.RuleId} | " +
-                    $"Name: {rule.RuleName} | " +
-                    $"Type: {rule.GetType().Name} | " +
-                    $"Description: {rule.PatternDescription} | " +
-                    $"Window: {rule.WindowSeconds}s | " +
-                    $"Active: {rule.Active}");
-            }
-        }
-
-        // =====================================
-        // 16. GET SOURCES BY STATUS
+        // GET SOURCES BY STATUS
         // =====================================
 
         private void GetSourcesByStatus()
         {
-            Console.Write(
-                "Enter Status (Active/Offline/Suppressed): ");
+            Console.Write("Enter Status (Active/Offline/Suppressed): ");
 
             string status = Console.ReadLine()!.Trim();
 
@@ -669,7 +1022,7 @@ namespace Main
         }
 
         // =====================================
-        // 17. INCIDENT COUNT BY SEVERITY
+        // INCIDENT COUNT BY SEVERITY
         // =====================================
 
         private void GetIncidentCountBySeverity()
@@ -700,7 +1053,7 @@ namespace Main
         }
 
         // =====================================
-        // 18. GET SILENT SOURCES
+        // GET SILENT SOURCES
         // =====================================
 
         private void GetSilentSources()
@@ -749,7 +1102,7 @@ namespace Main
         }
 
         // =====================================
-        // 19. MOST AFFECTED CLIENTS
+        // MOST AFFECTED CLIENTS
         // =====================================
 
         private void GetMostAffectedClients()
@@ -764,7 +1117,8 @@ namespace Main
                 return;
             }
 
-            List<Client> clients = service.ViewClients();
+            List<Client> clients =
+                service.ViewClients();
 
             List<Incident> incidents =
                 service.ViewIncidents();
@@ -775,13 +1129,11 @@ namespace Main
                     incidents,
                     topN);
 
-            Console.WriteLine(
-                "\n===== MOST AFFECTED CLIENTS =====");
+            Console.WriteLine("\n===== MOST AFFECTED CLIENTS =====");
 
             if (result.Count == 0)
             {
-                Console.WriteLine(
-                    "No clients with open incidents");
+                Console.WriteLine("No clients with open incidents");
                 return;
             }
 
@@ -800,20 +1152,18 @@ namespace Main
         }
 
         // =====================================
-        // 20. REAL-TIME EVENT SIMULATION
+        // REAL-TIME EVENT SIMULATION
         // =====================================
 
         private void RunRealTimeSimulation()
         {
-            Console.Write(
-                "Enter simulation duration in seconds: ");
+            Console.Write("Enter simulation duration in seconds: ");
 
             if (!int.TryParse(
                 Console.ReadLine(),
                 out int duration) || duration <= 0)
             {
-                Console.WriteLine(
-                    "Enter a valid positive duration");
+                Console.WriteLine("Enter a valid positive duration");
                 return;
             }
 
@@ -823,8 +1173,7 @@ namespace Main
                 Console.ReadLine(),
                 out int workers) || workers <= 0)
             {
-                Console.WriteLine(
-                    "Enter a valid positive worker count");
+                Console.WriteLine("Enter a valid positive worker count");
                 return;
             }
 
@@ -834,7 +1183,7 @@ namespace Main
         }
 
         // =====================================
-        // 21. CONCURRENT CLIENT THREAT SUMMARY
+        // CLIENT THREAT SUMMARY
         // =====================================
 
         private void ViewClientThreatSummary()
@@ -848,7 +1197,7 @@ namespace Main
                     .GetResult();
 
             Console.WriteLine(
-                "\n========== CLIENT THREAT SUMMARY ==========");
+                "\n===== CLIENT THREAT SUMMARY =====");
 
             if (summaries.Count == 0)
             {
@@ -896,25 +1245,69 @@ namespace Main
         }
 
         // =====================================
-        // COMMON HELPER: DISPLAY LOG SOURCES
+        // SOC DASHBOARD
         // =====================================
 
         private void ViewSocDashboard()
         {
-            var summaries = service.GetClientThreatSummariesAsync().GetAwaiter().GetResult();
+            var summaries =
+                service.GetClientThreatSummariesAsync()
+                    .GetAwaiter()
+                    .GetResult();
+
             var incidents = service.ViewIncidents();
+
             Console.WriteLine("\n===== SOC DASHBOARD (UTC) =====");
-            Console.WriteLine($"Average events/sec (last minute): {summaries.Sum(s => s.EventsLastMinute) / 60.0:F2}");
+
+            Console.WriteLine(
+                $"Average events/sec (last minute): " +
+                $"{summaries.Sum(s => s.EventsLastMinute) / 60.0:F2}");
+
+            Console.WriteLine("\n===== CLIENT SUMMARIES =====");
+
             foreach (var s in summaries)
-                Console.WriteLine($"{s.CompanyName}: open={s.OpenIncidentCount}, total events={s.TotalEventCount}, last minute={s.EventsLastMinute}");
-            Console.WriteLine("Five latest incidents:");
-            foreach (var i in incidents.OrderByDescending(i => i.RaisedAt).Take(5))
-                Console.WriteLine($"#{i.IncidentId} | {i.Severity} | {i.Status} | {i.RaisedAt:u}");
-            Console.WriteLine("Unassigned open incidents (age):");
-            foreach (var i in incidents.Where(i => i.Status == "Open" && i.AssignedAnalystId == null))
-                Console.WriteLine($"#{i.IncidentId}: {Math.Max(0, (DateTime.UtcNow - i.RaisedAt).TotalMinutes):F1} minutes");
-            Console.WriteLine("Use menu 6 to assign, 7 to close, 22 to refresh.");
+            {
+                Console.WriteLine(
+                    $"{s.CompanyName}: " +
+                    $"open={s.OpenIncidentCount}, " +
+                    $"total events={s.TotalEventCount}, " +
+                    $"last minute={s.EventsLastMinute}");
+            }
+
+            Console.WriteLine("\nFive latest incidents:");
+
+            foreach (var i in incidents
+                .OrderByDescending(i => i.RaisedAt)
+                .Take(5))
+            {
+                Console.WriteLine(
+                    $"#{i.IncidentId} | " +
+                    $"{i.Severity} | " +
+                    $"{i.Status} | " +
+                    $"{i.RaisedAt:u}");
+            }
+
+            Console.WriteLine("\nUnassigned open incidents (age):");
+
+            foreach (var i in incidents.Where(
+                i => i.Status == "Open" &&
+                     i.AssignedAnalystId == null))
+            {
+                Console.WriteLine(
+                    $"#{i.IncidentId}: " +
+                    $"{Math.Max(0, (DateTime.UtcNow - i.RaisedAt).TotalMinutes):F1} minutes");
+            }
+
+            Console.WriteLine(
+                "\nUse Incident Operations to assign or close incidents.");
+
+            Console.WriteLine(
+                "Select SOC Dashboard again to refresh.");
         }
+
+        // =====================================
+        // DISPLAY LOG SOURCES
+        // =====================================
 
         private void DisplaySources(List<LogSource> sources)
         {
@@ -936,7 +1329,49 @@ namespace Main
         }
 
         // =====================================
-        // COMMON HELPER: DISPLAY INCIDENTS
+        // DISPLAY SECURITY EVENTS
+        // =====================================
+
+        private void DisplaySecurityEvents(
+            List<SecurityEvent> events)
+        {
+            Console.WriteLine("\n===== SECURITY EVENTS =====");
+
+            if (events.Count == 0)
+            {
+                Console.WriteLine("No security events found.");
+                return;
+            }
+
+            foreach (SecurityEvent securityEvent in events)
+            {
+                Console.WriteLine(
+                    $"Event ID    : {securityEvent.EventId}");
+
+                Console.WriteLine(
+                    $"Source ID   : {securityEvent.SourceId}");
+
+                Console.WriteLine(
+                    $"Event Type  : {securityEvent.EventType}");
+
+                Console.WriteLine(
+                    $"Severity    : {securityEvent.Severity}");
+
+                Console.WriteLine(
+                    $"Raw Message : {securityEvent.RawMessage}");
+
+                Console.WriteLine(
+                    $"Occurred At : {securityEvent.OccurredAt:u}");
+
+                Console.WriteLine(
+                    "------------------------------------");
+            }
+
+            Console.WriteLine($"Total Events: {events.Count}");
+        }
+
+        // =====================================
+        // DISPLAY INCIDENTS
         // =====================================
 
         private void DisplayIncidents()
@@ -959,7 +1394,9 @@ namespace Main
                     $"Client ID: {incident.ClientId} | " +
                     $"Rule ID: {incident.RuleId} | " +
                     $"Severity: {incident.Severity} | " +
-                    $"Status: {incident.Status}");
+                    $"Status: {incident.Status} | " +
+                    $"Assigned Analyst: " +
+                    $"{incident.AssignedAnalystId?.ToString() ?? "Unassigned"}");
             }
         }
     }

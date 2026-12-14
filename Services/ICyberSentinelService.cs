@@ -18,7 +18,10 @@ namespace Services
             string rawMessage,
             DateTime occurredAt);
 
-        void EvaluateCorrelation(int sourceId);
+        string EvaluateCorrelation(int sourceId);
+        int RegisterClient(Client client);
+        List<SecurityEvent> ViewSecurityEvents();
+        List<SecurityEvent> ViewEventsBySource(int sourceId);
 
         int RaiseIncident(
             int clientId,

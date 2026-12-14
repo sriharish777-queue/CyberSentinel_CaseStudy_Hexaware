@@ -91,6 +91,9 @@ namespace Services
         private readonly ClientThreatAggregationService
             clientThreatAggregationService;
 
+        private readonly RegisterClientService registerClientService;
+
+        private readonly ViewSecurityEventsService viewSecurityEventsService;
 
         // =====================================
         // CONSTRUCTOR
@@ -130,6 +133,7 @@ namespace Services
                     evaluateCorrelationService,
                     eventStore,
                     correlationState);
+                viewSecurityEventsService =new ViewSecurityEventsService(dao);
 
             assignIncidentService =
                 new AssignIncidentService(dao);
@@ -153,6 +157,8 @@ namespace Services
 
             viewClientsService =
                 new ViewClientsService(dao);
+
+            registerClientService =new RegisterClientService(dao);
 
             viewLogSourcesService =
                 new ViewLogSourcesService(dao);
@@ -245,9 +251,9 @@ namespace Services
         // 4. EVALUATE CORRELATION
         // =====================================
 
-        public void EvaluateCorrelation(int sourceId)
+        public string EvaluateCorrelation(int sourceId)
         {
-            evaluateCorrelationService
+            return evaluateCorrelationService
                 .EvaluateCorrelation(sourceId);
         }
 
@@ -501,5 +507,26 @@ namespace Services
             return await clientThreatAggregationService
                 .GetClientThreatSummariesAsync();
         }
+        //22. Register Client
+        public int RegisterClient(Client client)
+{
+    return registerClientService
+        .RegisterClient(client);
+}
+
+// 23. View Security Events
+public List<SecurityEvent> ViewSecurityEvents()
+{
+    return viewSecurityEventsService
+        .ViewSecurityEvents();
+}
+
+// 24. View Events by Source
+public List<SecurityEvent> ViewEventsBySource(
+    int sourceId)
+{
+    return viewSecurityEventsService
+        .ViewEventsBySource(sourceId);
+}
     }
 }
