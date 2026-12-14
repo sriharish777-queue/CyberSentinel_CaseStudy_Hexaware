@@ -84,6 +84,11 @@ namespace Services.Operations
                         "Log source not found");
                 }
 
+                if (source.Status == "Offline")
+                {
+                    throw new LogSourceOfflineException(
+                        "Log source is offline");
+                }
                 if (source.Status != "Active")
                 {
                     return;

@@ -1,8 +1,4 @@
-<<<<<<< HEAD
 <Project Sdk="Microsoft.NET.Sdk">
-=======
-﻿<Project Sdk="Microsoft.NET.Sdk">
->>>>>>> 42710c81d00045ea25c82fd43ea711dac493d3b4
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -12,20 +8,19 @@
   </PropertyGroup>
 
   <ItemGroup>
-<<<<<<< HEAD
     <Compile Remove="Tests/**/*.cs" />
   </ItemGroup>
+
   <ItemGroup>
-=======
->>>>>>> 42710c81d00045ea25c82fd43ea711dac493d3b4
     <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <PackageReference Include="Microsoft.Extensions.Configuration" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="11.0.1" />
   </ItemGroup>
+
   <ItemGroup>
     <None Update="appsettings.json">
-        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-</ItemGroup>
+  </ItemGroup>
 
 </Project>

@@ -373,7 +373,7 @@ namespace Dao
                         Active = @Active,
                         RuleType = @RuleType,
                         EventType = @EventType,
-                        ThresholdCount = @ThresholdCount,
+                        Threshold = @Threshold,
                         EventSequence = @EventSequence
 
                     WHERE RuleID = @RuleId;
@@ -393,7 +393,7 @@ namespace Dao
                         Active,
                         RuleType,
                         EventType,
-                        ThresholdCount,
+                        Threshold,
                         EventSequence
                     )
 
@@ -407,7 +407,7 @@ namespace Dao
                         @Active,
                         @RuleType,
                         @EventType,
-                        @ThresholdCount,
+                        @Threshold,
                         @EventSequence
                     );
 
@@ -440,7 +440,7 @@ namespace Dao
                     "@EventType", thresholdRule.EventType);
 
                 cmd.Parameters.AddWithValue(
-                    "@ThresholdCount",
+                    "@Threshold",
                     thresholdRule.Threshold);
 
                 cmd.Parameters.AddWithValue(
@@ -456,7 +456,7 @@ namespace Dao
                     "@EventType", DBNull.Value);
 
                 cmd.Parameters.AddWithValue(
-                    "@ThresholdCount", DBNull.Value);
+                    "@Threshold", DBNull.Value);
 
                 string sequence = JsonSerializer.Serialize(
                     sequenceRule.EventSequence);
@@ -523,7 +523,7 @@ namespace Dao
 
                     int thresholdCount =
                         Convert.ToInt32(
-                            reader["ThresholdCount"]);
+                            reader["Threshold"]);
 
                     ThresholdRule rule =
                         new ThresholdRule(

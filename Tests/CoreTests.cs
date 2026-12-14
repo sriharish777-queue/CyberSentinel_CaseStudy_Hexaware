@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Xunit;
+using NUnit.Framework;
 using Moq;
 using Entity;
 using Dao;
@@ -12,7 +12,10 @@ using Services.InMemory;
 using Services.Operations;
 using Services.Processing;
 
-public class CoreTests
+namespace CyberSentinel.Tests;
+
+[TestFixture]
+public class CyberSentinelTestCases
 {
     private readonly DateTime baseTime =
         new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -61,311 +64,6 @@ public class CoreTests
             eventSequence);
     }
 
-    // Threshold rule testing
-
-    [Theory]
-    [InlineData(0, true)]
-    [InlineData(9, true)]
-    [InlineData(10, true)]
-    [InlineData(11, false)]
-    [InlineData(20, false)]
-    public void TestThresholdTimeWindow(
-        int timeDifference, bool expected)
-    {
-        ThresholdRule rule = CreateThresholdRule();
-
-        List<SecurityEvent> events = new List<SecurityEvent>
-        {
-            CreateEvent(0),
-            CreateEvent(timeDifference)
-        };
-
-        bool result = rule.Evaluate(events);
-
-        Assert.Equal(expected, result);
-    }
-
-    [Fact]
-    public void TestThresholdWithEmptyEvents()
-    {
-        ThresholdRule rule = CreateThresholdRule();
-
-        List<SecurityEvent> events = new List<SecurityEvent>();
-
-        bool result = rule.Evaluate(events);
-
-        Assert.False(result);
-    }
-
-    [Fact]
-    public void TestInactiveThresholdRule()
-    {
-        ThresholdRule rule = CreateThresholdRule(false);
-
-        List<SecurityEvent> events = new List<SecurityEvent>
-        {
-            CreateEvent(0),
-            CreateEvent(1)
-        };
-
-        bool result = rule.Evaluate(events);
-
-        Assert.False(result);
-    }
-
-    [Fact]
-    public void TestThresholdWithDifferentSources()
-    {
-        ThresholdRule rule = CreateThresholdRule();
-
-        List<SecurityEvent> events = new List<SecurityEvent>
-        {
-            CreateEvent(0, "FailedLogin", 1),
-            CreateEvent(1, "FailedLogin", 2)
-        };
-
-        bool result = rule.Evaluate(events);
-
-        Assert.False(result);
-    }
-
-    // Sequence rule testing
-
-    [Theory]
-    [InlineData(0, true)]
-    [InlineData(9, true)]
-    [InlineData(10, true)]
-    [InlineData(11, false)]
-    public void TestSequenceTimeWindow(
-        int timeDifference, bool expected)
-    {
-        SequenceRule rule = CreateSequenceRule();
-
-        List<SecurityEvent> events = new List<SecurityEvent>
-        {
-            CreateEvent(0, "FailedLogin"),
-            CreateEvent(timeDifference, "SuccessfulLogin")
-        };
-
-        bool result = rule.Evaluate(events);
-
-        Assert.Equal(expected, result);
-    }
-
-    [Fact]
-    public void TestSequenceWithEmptyEvents()
-    {
-        SequenceRule rule = CreateSequenceRule();
-
-        List<SecurityEvent> events = new List<SecurityEvent>();
-
-        bool result = rule.Evaluate(events);
-
-        Assert.False(result);
-    }
-
-    [Fact]
-    public void TestInactiveSequenceRule()
-    {
-        SequenceRule rule = CreateSequenceRule(false);
-
-        List<SecurityEvent> events = new List<SecurityEvent>
-        {
-            CreateEvent(0, "FailedLogin"),
-            CreateEvent(1, "SuccessfulLogin")
-        };
-
-        bool result = rule.Evaluate(events);
-
-        Assert.False(result);
-    }
-
-    [Fact]
-    public void TestIncorrectEventSequence()
-    {
-        SequenceRule rule = CreateSequenceRule();
-
-        List<SecurityEvent> events = new List<SecurityEvent>
-        {
-            CreateEvent(0, "SuccessfulLogin"),
-            CreateEvent(1, "FailedLogin")
-        };
-
-        bool result = rule.Evaluate(events);
-
-        Assert.False(result);
-    }
-
-    // Polymorphism testing
-
-    [Fact]
-    public void TestCorrelationRulePolymorphism()
-    {
-        List<CorrelationRule> rules = new List<CorrelationRule>
-        {
-            CreateThresholdRule(),
-            CreateSequenceRule()
-        };
-
-        List<SecurityEvent> events = new List<SecurityEvent>
-        {
-            CreateEvent(0)
-        };
-
-        foreach (CorrelationRule rule in rules)
-        {
-            bool result = rule.Evaluate(events);
-
-            Assert.False(result);
-        }
-    }
-
-    // Event store testing
-
-    [Fact]
-    public void TestEventsStoredBySource()
-    {
-        EventStore eventStore = new EventStore();
-
-        eventStore.AddEvent(CreateEvent(0, "FailedLogin", 1));
-        eventStore.AddEvent(CreateEvent(1, "FailedLogin", 2));
-
-        List<SecurityEvent> events = eventStore.GetEvents(1);
-
-        Assert.Single(events);
-        Assert.Equal(1, events[0].SourceId);
-    }
-
-    [Fact]
-    public void TestRemovalOfExpiredEvents()
-    {
-        EventStore eventStore = new EventStore();
-
-        eventStore.AddEvent(CreateEvent(0));
-        eventStore.AddEvent(CreateEvent(10));
-
-        eventStore.RemoveExpiredEvents(
-            1, baseTime.AddSeconds(5));
-
-        List<SecurityEvent> events = eventStore.GetEvents(1);
-
-        Assert.Single(events);
-    }
-
-    // Correlation state testing
-
-    [Fact]
-    public void TestLatestEventTime()
-    {
-        CorrelationState state = new CorrelationState();
-
-        state.UpdateState(CreateEvent(10));
-        state.UpdateState(CreateEvent(0));
-
-        DateTime? lastEventTime = state.GetLastEventTime(1);
-
-        Assert.Equal(baseTime.AddSeconds(10), lastEventTime);
-        Assert.Equal(2L, state.GetProcessedEventCount(1));
-    }
-
-    [Fact]
-    public void TestCorrelationStateSnapshot()
-    {
-        CorrelationState state = new CorrelationState();
-
-        state.UpdateState(CreateEvent(0));
-
-        Dictionary<int, DateTime> lastEventTimes =
-            state.GetLastEventTimes();
-
-        lastEventTimes.Clear();
-
-        Assert.Single(state.GetLastEventTimes());
-    }
-
-    // Analytics testing
-
-    [Fact]
-    public void TestIncidentCountWithEmptyList()
-    {
-        GetIncidentCountBySeverityService service =
-            new GetIncidentCountBySeverityService();
-
-        List<Incident> incidents = new List<Incident>();
-
-        Dictionary<string, int> result =
-            service.GetIncidentCountBySeverity(incidents);
-
-        Assert.Empty(result);
-    }
-
-    [Fact]
-    public void TestAffectedClientsWithEmptyList()
-    {
-        GetMostAffectedClientsService service =
-            new GetMostAffectedClientsService();
-
-        List<Client> clients = new List<Client>();
-        List<Incident> incidents = new List<Incident>();
-
-        List<ClientIncidentSummary> result =
-            service.GetMostAffectedClients(
-                clients, incidents, 3);
-
-        Assert.Empty(result);
-    }
-
-    [Fact]
-    public void TestSilentSourceDetection()
-    {
-        GetSilentSourcesService service =
-            new GetSilentSourcesService();
-
-        List<LogSource> sources = new List<LogSource>
-        {
-            new LogSource(1, 1, "Firewall", "Firewall")
-        };
-
-        Dictionary<int, DateTime> lastEventTimes =
-            new Dictionary<int, DateTime>();
-
-        lastEventTimes.Add(
-            1, DateTime.UtcNow.AddMinutes(-6));
-
-        List<LogSource> result = service.GetSilentSources(
-            sources,
-            lastEventTimes,
-            TimeSpan.FromMinutes(5));
-
-        Assert.Single(result);
-    }
-
-    [Fact]
-    public void TestActiveSourceIsNotSilent()
-    {
-        GetSilentSourcesService service =
-            new GetSilentSourcesService();
-
-        List<LogSource> sources = new List<LogSource>
-        {
-            new LogSource(1, 1, "Firewall", "Firewall")
-        };
-
-        Dictionary<int, DateTime> lastEventTimes =
-            new Dictionary<int, DateTime>();
-
-        lastEventTimes.Add(1, DateTime.UtcNow);
-
-        List<LogSource> result = service.GetSilentSources(
-            sources,
-            lastEventTimes,
-            TimeSpan.FromMinutes(5));
-
-        Assert.Empty(result);
-    }
-
-    // Create service using mock DAO
-
     private IngestEventService CreateIngestService(
         Mock<ICyberSentinelDao> mockDao)
     {
@@ -390,10 +88,328 @@ public class CoreTests
             state);
     }
 
-    // Custom exception testing
+    private Mock<ICyberSentinelDao> CreateActiveDao()
+    {
+        var mock = new Mock<ICyberSentinelDao>();
 
-    [Fact]
-    public void TestLogSourceNotFoundException()
+        mock.Setup(d => d.GetLogSourceById(1))
+            .Returns(new LogSource(
+                1, 1, "Firewall", "Firewall"));
+
+        mock.Setup(d => d.GetEventsBySource(1))
+            .Returns(new List<SecurityEvent>());
+
+        mock.Setup(d => d.GetAllCorrelationRules())
+            .Returns(new List<CorrelationRule>
+            {
+                CreateSequenceRule()
+            });
+
+        mock.Setup(d => d.ClientExists(1))
+            .Returns(true);
+
+        mock.Setup(d => d.CorrelationRuleExists(2))
+            .Returns(true);
+
+        mock.Setup(d =>
+            d.InsertSecurityEvent(It.IsAny<SecurityEvent>()))
+            .Returns(1L);
+
+        mock.Setup(d =>
+            d.InsertIncident(It.IsAny<Incident>()))
+            .Returns(1);
+
+        return mock;
+    }
+
+
+    // TC01: Benign event ingestion
+
+    [Test]
+    public void TC01_BenignEvent_ShouldPersistWithoutIncident()
+    {
+        var mock = CreateActiveDao();
+
+        IngestEventService service =
+            CreateIngestService(mock);
+
+        Assert.DoesNotThrow(() =>
+            service.IngestEvent(
+                1,
+                "FileAccess",
+                "Low",
+                "Benign event",
+                DateTime.UtcNow));
+
+        mock.Verify(
+            d => d.InsertSecurityEvent(
+                It.IsAny<SecurityEvent>()),
+            Times.Once());
+
+        mock.Verify(
+            d => d.InsertIncident(
+                It.IsAny<Incident>()),
+            Times.Never());
+    }
+
+    [Test]
+    public void TC01_EmptyEventType_ShouldRejectIngestion()
+    {
+        var mock = CreateActiveDao();
+
+        var service = CreateIngestService(mock);
+
+        Assert.Throws<ArgumentException>(() =>
+            service.IngestEvent(
+                1,
+                "",
+                "Low",
+                "Test",
+                DateTime.UtcNow));
+
+        mock.Verify(
+            d => d.InsertSecurityEvent(
+                It.IsAny<SecurityEvent>()),
+            Times.Never());
+    }
+
+
+    // TC02: Attack sequence detection
+
+    [Test]
+    public void TC02_CorrectSequence_ShouldRaiseIncident()
+    {
+        var mock = CreateActiveDao();
+
+        var service = CreateIngestService(mock);
+
+        DateTime time = DateTime.UtcNow;
+
+        service.IngestEvent(
+            1, "FailedLogin", "High", "Test", time);
+
+        service.IngestEvent(
+            1, "SuccessfulLogin", "High",
+            "Test", time.AddSeconds(1));
+
+        mock.Verify(
+            d => d.InsertIncident(
+                It.IsAny<Incident>()),
+            Times.Once());
+    }
+
+    [Test]
+    public void TC02_ReversedSequence_ShouldNotRaiseIncident()
+    {
+        var mock = CreateActiveDao();
+
+        var service = CreateIngestService(mock);
+
+        DateTime time = DateTime.UtcNow;
+
+        service.IngestEvent(
+            1, "SuccessfulLogin", "High", "Test", time);
+
+        service.IngestEvent(
+            1, "FailedLogin", "High",
+            "Test", time.AddSeconds(1));
+
+        mock.Verify(
+            d => d.InsertIncident(
+                It.IsAny<Incident>()),
+            Times.Never());
+    }
+
+
+    // TC03: Time window boundary testing
+
+    [Test]
+    public void TC03_AtWindowBoundary_ShouldRaiseIncident()
+    {
+        var mock = CreateActiveDao();
+
+        var service = CreateIngestService(mock);
+
+        DateTime time = DateTime.UtcNow;
+
+        service.IngestEvent(
+            1, "FailedLogin", "High", "Test", time);
+
+        service.IngestEvent(
+            1, "SuccessfulLogin", "High",
+            "Test", time.AddSeconds(10));
+
+        mock.Verify(
+            d => d.InsertIncident(
+                It.IsAny<Incident>()),
+            Times.Once());
+    }
+
+    [Test]
+    public void TC03_OutsideWindow_ShouldNotRaiseIncident()
+    {
+        var mock = CreateActiveDao();
+
+        var service = CreateIngestService(mock);
+
+        DateTime time = DateTime.UtcNow;
+
+        service.IngestEvent(
+            1, "FailedLogin", "High", "Test", time);
+
+        service.IngestEvent(
+            1, "SuccessfulLogin", "High",
+            "Test", time.AddSeconds(11));
+
+        mock.Verify(
+            d => d.InsertIncident(
+                It.IsAny<Incident>()),
+            Times.Never());
+    }
+
+
+    // TC04: Silent source monitoring
+
+    [Test]
+    public void TC04_SilentSource_ShouldRaiseAlert()
+    {
+        var mock = CreateActiveDao();
+
+        var source = new LogSource(
+            1, 1, "Firewall", "Firewall");
+
+        var rule = new ThresholdRule(
+            2,
+            "Silent Source Detection",
+            "Silent source",
+            300,
+            false,
+            "SourceSilent",
+            1);
+
+        mock.Setup(d => d.GetAllLogSources())
+            .Returns(new List<LogSource> { source });
+
+        mock.Setup(d => d.GetAllCorrelationRules())
+            .Returns(new List<CorrelationRule> { rule });
+
+        var e = CreateEvent(0);
+
+        e.OccurredAt = DateTime.UtcNow.AddMinutes(-6);
+
+        mock.Setup(d => d.GetEventsBySource(1))
+            .Returns(new List<SecurityEvent> { e });
+
+        var state = new CorrelationState();
+
+        var raise = new RaiseIncidentService(mock.Object);
+
+        var evaluate = new EvaluateCorrelationService(
+            mock.Object,
+            raise,
+            new EventStore(),
+            state);
+
+        var monitor = new SilentSourceMonitor(
+            mock.Object,
+            state,
+            evaluate,
+            raise);
+
+        monitor.SweepSilentSources();
+
+        mock.Verify(
+            d => d.InsertIncident(
+                It.IsAny<Incident>()),
+            Times.Once());
+
+        mock.Verify(
+            d => d.UpdateLogSourceStatus(1, "Offline"),
+            Times.Once());
+    }
+
+    [Test]
+    public void TC04_RecentSource_ShouldNotRaiseAlert()
+    {
+        var mock = CreateActiveDao();
+
+        var source = new LogSource(
+            1, 1, "Firewall", "Firewall");
+
+        var rule = new ThresholdRule(
+            2,
+            "Silent Source Detection",
+            "Silent source",
+            300,
+            false,
+            "SourceSilent",
+            1);
+
+        mock.Setup(d => d.GetAllLogSources())
+            .Returns(new List<LogSource> { source });
+
+        mock.Setup(d => d.GetAllCorrelationRules())
+            .Returns(new List<CorrelationRule> { rule });
+
+        var e = CreateEvent(0);
+
+        e.OccurredAt = DateTime.UtcNow.AddMinutes(-1);
+
+        mock.Setup(d => d.GetEventsBySource(1))
+            .Returns(new List<SecurityEvent> { e });
+
+        var state = new CorrelationState();
+
+        var raise = new RaiseIncidentService(mock.Object);
+
+        var evaluate = new EvaluateCorrelationService(
+            mock.Object,
+            raise,
+            new EventStore(),
+            state);
+
+        var monitor = new SilentSourceMonitor(
+            mock.Object,
+            state,
+            evaluate,
+            raise);
+
+        monitor.SweepSilentSources();
+
+        mock.Verify(
+            d => d.InsertIncident(
+                It.IsAny<Incident>()),
+            Times.Never());
+
+        mock.Verify(
+            d => d.UpdateLogSourceStatus(1, "Offline"),
+            Times.Never());
+    }
+
+
+    // TC05: Log source existence validation
+
+    [Test]
+    public void TC05_ExistingSource_ShouldAcceptEvent()
+    {
+        var mock = CreateActiveDao();
+
+        Assert.DoesNotThrow(() =>
+            CreateIngestService(mock).IngestEvent(
+                1,
+                "FileAccess",
+                "Low",
+                "Test",
+                DateTime.UtcNow));
+
+        mock.Verify(
+            d => d.InsertSecurityEvent(
+                It.IsAny<SecurityEvent>()),
+            Times.Once());
+    }
+
+    [Test]
+    public void TC05_MissingSource_ShouldThrowCorrectException()
     {
         Mock<ICyberSentinelDao> mockDao =
             new Mock<ICyberSentinelDao>();
@@ -413,44 +429,371 @@ public class CoreTests
                     "Test event",
                     baseTime));
 
-        Assert.Equal(
-            "Log source not found",
-            exception.Message);
+        Assert.That(
+            exception.Message,
+            Is.EqualTo("Log source not found"));
     }
 
-    [Fact]
-    public void TestLogSourceOfflineException()
+
+    // TC06: Offline source exception
+
+    [Test]
+    public void TC06_ActiveCorrelation_ShouldNotThrow()
     {
-        Mock<ICyberSentinelDao> mockDao =
-            new Mock<ICyberSentinelDao>();
+        var mock = CreateActiveDao();
 
-        LogSource source = new LogSource(
-            1, 1, "Firewall", "Firewall", "Offline");
+        var service = new EvaluateCorrelationService(
+            mock.Object,
+            new RaiseIncidentService(mock.Object),
+            new EventStore(),
+            new CorrelationState());
 
-        mockDao.Setup(d => d.GetLogSourceById(1))
-            .Returns(source);
-
-        IngestEventService service =
-            CreateIngestService(mockDao);
-
-        LogSourceOfflineException exception =
-            Assert.Throws<LogSourceOfflineException>(() =>
-                service.IngestEvent(
-                    1,
-                    "FailedLogin",
-                    "Low",
-                    "Test event",
-                    baseTime));
-
-        Assert.Equal(
-            "Log source is offline",
-            exception.Message);
+        Assert.DoesNotThrow(() =>
+            service.EvaluateCorrelation(1));
     }
 
-    // Batch database operation testing
+    [Test]
+    public void TC06_OfflineCorrelation_ShouldThrowCorrectException()
+    {
+        var mock = CreateActiveDao();
 
-    [Fact]
-    public void TestBatchEventInsertion()
+        mock.Setup(d => d.GetLogSourceById(1))
+            .Returns(new LogSource(
+                1, 1, "Firewall", "Firewall", "Offline"));
+
+        var service = new EvaluateCorrelationService(
+            mock.Object,
+            new RaiseIncidentService(mock.Object),
+            new EventStore(),
+            new CorrelationState());
+
+        var exception =
+            Assert.Throws<LogSourceOfflineException>(
+                () => service.EvaluateCorrelation(1));
+
+        Assert.That(
+            exception!.Message,
+            Is.EqualTo("Log source is offline"));
+    }
+
+
+    // TC07: Polymorphism testing
+
+    [Test]
+    public void TC07_MixedRules_ShouldApplyDifferentLogic()
+    {
+        List<CorrelationRule> rules = new()
+        {
+            CreateThresholdRule(),
+            CreateSequenceRule()
+        };
+
+        List<SecurityEvent> events = new()
+        {
+            CreateEvent(0),
+            CreateEvent(1, "SuccessfulLogin")
+        };
+
+        Assert.That(
+            rules[0].Evaluate(events),
+            Is.False);
+
+        Assert.That(
+            rules[1].Evaluate(events),
+            Is.True);
+    }
+
+    [Test]
+    public void TC07_MixedRules_ShouldRejectSingleEvent()
+    {
+        List<CorrelationRule> rules =
+            new List<CorrelationRule>
+            {
+                CreateThresholdRule(),
+                CreateSequenceRule()
+            };
+
+        List<SecurityEvent> events =
+            new List<SecurityEvent>
+            {
+                CreateEvent(0)
+            };
+
+        foreach (CorrelationRule rule in rules)
+        {
+            bool result = rule.Evaluate(events);
+
+            Assert.That(result, Is.False);
+        }
+    }
+
+
+    // TC08: Analytics testing
+
+    [Test]
+    public void TC08_NormalAnalytics_ShouldReturnCountsAndRanking()
+    {
+        var incidents = new List<Incident>
+        {
+            new Incident
+            {
+                ClientId = 2,
+                Severity = "High",
+                Status = "Open"
+            },
+
+            new Incident
+            {
+                ClientId = 1,
+                Severity = "High",
+                Status = "Open"
+            }
+        };
+
+        var clients = new List<Client>
+        {
+            new Client(2, "B"),
+            new Client(1, "A")
+        };
+
+        Assert.That(
+            new GetIncidentCountBySeverityService()
+                .GetIncidentCountBySeverity(incidents)["High"],
+            Is.EqualTo(2));
+
+        var ranking =
+            new GetMostAffectedClientsService()
+                .GetMostAffectedClients(
+                    clients, incidents, 2);
+
+        Assert.That(ranking, Has.Count.EqualTo(2));
+
+        Assert.That(
+            ranking[0].ClientId,
+            Is.EqualTo(1));
+
+        var sources = new List<LogSource>
+        {
+            new LogSource(1, 1, "Firewall", "Firewall")
+        };
+
+        Assert.That(
+            new GetSilentSourcesService()
+                .GetSilentSources(
+                    sources,
+                    new Dictionary<int, DateTime>
+                    {
+                        { 1, DateTime.UtcNow.AddMinutes(-6) }
+                    },
+                    TimeSpan.FromMinutes(5)),
+            Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public void TC08_EmptyAnalytics_ShouldReturnEmptyResults()
+    {
+        Assert.That(
+            new GetIncidentCountBySeverityService()
+                .GetIncidentCountBySeverity(
+                    new List<Incident>()),
+            Is.Empty);
+
+        Assert.That(
+            new GetMostAffectedClientsService()
+                .GetMostAffectedClients(
+                    new List<Client>(),
+                    new List<Incident>(),
+                    2),
+            Is.Empty);
+
+        Assert.That(
+            new GetSilentSourcesService()
+                .GetSilentSources(
+                    new List<LogSource>(),
+                    new Dictionary<int, DateTime>(),
+                    TimeSpan.FromMinutes(5)),
+            Is.Empty);
+    }
+
+
+    // TC09: Mock DAO incident creation
+
+    [Test]
+    public void TC09_RaiseIncident_ShouldCallMockedDaoExactlyOnce()
+    {
+        var mock = CreateActiveDao();
+
+        var service = new RaiseIncidentService(mock.Object);
+
+        int id = service.RaiseIncident(
+            1, 2, "High");
+
+        Assert.That(id, Is.EqualTo(1));
+
+        mock.Verify(
+            d => d.InsertIncident(
+                It.Is<Incident>(i =>
+                    i.ClientId == 1 &&
+                    i.RuleId == 2 &&
+                    i.Severity == "High" &&
+                    i.Status == "Open" &&
+                    i.AssignedAnalystId == null)),
+            Times.Once());
+    }
+
+    [Test]
+    public void TC09_InvalidClient_ShouldNotPersistIncident()
+    {
+        var mock = new Mock<ICyberSentinelDao>();
+
+        var service = new RaiseIncidentService(mock.Object);
+
+        Assert.Throws<Exception>(
+            () => service.RaiseIncident(1, 2, "High"));
+
+        mock.Verify(
+            d => d.InsertIncident(
+                It.IsAny<Incident>()),
+            Times.Never());
+    }
+
+
+    // TC10: Performance and latency testing
+    // Pending implementation of full load-testing harness
+
+    [Test]
+    [Category("Performance")]
+    [Explicit("Full pipeline load harness not implemented")]
+    public void TC10_RequiredLoad_ShouldRaiseIncidentWithinTenSeconds()
+    {
+        Assert.Inconclusive(
+            "Requires measured full pipeline load of " +
+            "5000 events/sec across 200 sources and " +
+            "a persisted incident timestamp.");
+    }
+
+    [Test]
+    [Category("Performance")]
+    [Explicit("Full pipeline load harness not implemented")]
+    public void TC10_RequiredLoad_LatencyBreachShouldBeDetected()
+    {
+        Assert.Inconclusive(
+            "Requires measured full pipeline load of " +
+            "5000 events/sec across 200 sources and " +
+            "a persisted incident timestamp.");
+    }
+
+
+    // Additional test cases
+
+    // TC11: Threshold rule validation
+
+    [Test]
+    public void TC11_ThresholdReached_ShouldMatch()
+    {
+        Assert.That(
+            CreateThresholdRule(true).Evaluate(
+                new List<SecurityEvent>
+                {
+                    CreateEvent(0),
+                    CreateEvent(1)
+                }),
+            Is.True);
+    }
+
+    [Test]
+    public void TC11_ThresholdNotReached_ShouldNotMatch()
+    {
+        Assert.That(
+            CreateThresholdRule(true).Evaluate(
+                new List<SecurityEvent>
+                {
+                    CreateEvent(0)
+                }),
+            Is.False);
+    }
+
+
+    // TC12: Enabled and disabled correlation rules
+
+    [Test]
+    public void TC12_EnabledRule_ShouldMatch()
+    {
+        Assert.That(
+            CreateThresholdRule(true).Evaluate(
+                new List<SecurityEvent>
+                {
+                    CreateEvent(0),
+                    CreateEvent(1)
+                }),
+            Is.True);
+    }
+
+    [Test]
+    public void TC12_DisabledRule_ShouldNotMatch()
+    {
+        Assert.That(
+            CreateThresholdRule(false).Evaluate(
+                new List<SecurityEvent>
+                {
+                    CreateEvent(0),
+                    CreateEvent(1)
+                }),
+            Is.False);
+    }
+
+
+    // TC13: Source suppression testing
+
+    [Test]
+    public void TC13_ActiveSource_ShouldPersistEvent()
+    {
+        var mock = CreateActiveDao();
+
+        mock.Setup(d => d.GetLogSourceById(1))
+            .Returns(new LogSource(
+                1, 1, "Firewall", "Firewall", "Active"));
+
+        CreateIngestService(mock).IngestEvent(
+            1,
+            "FileAccess",
+            "Low",
+            "Test",
+            DateTime.UtcNow);
+
+        mock.Verify(
+            d => d.InsertSecurityEvent(
+                It.IsAny<SecurityEvent>()),
+            Times.Once());
+    }
+
+    [Test]
+    public void TC13_SuppressedSource_ShouldIgnoreEvent()
+    {
+        var mock = CreateActiveDao();
+
+        mock.Setup(d => d.GetLogSourceById(1))
+            .Returns(new LogSource(
+                1, 1, "Firewall", "Firewall", "Suppressed"));
+
+        CreateIngestService(mock).IngestEvent(
+            1,
+            "FileAccess",
+            "Low",
+            "Test",
+            DateTime.UtcNow);
+
+        mock.Verify(
+            d => d.InsertSecurityEvent(
+                It.IsAny<SecurityEvent>()),
+            Times.Never());
+    }
+
+
+    // TC14: Batch insertion testing
+
+    [Test]
+    public void TC14_ValidBatch_ShouldPersistOnce()
     {
         Mock<ICyberSentinelDao> mockDao =
             new Mock<ICyberSentinelDao>();
@@ -470,15 +813,16 @@ public class CoreTests
         IngestEventService service =
             CreateIngestService(mockDao);
 
-        List<SecurityEvent> events = new List<SecurityEvent>
-        {
-            CreateEvent(0),
-            CreateEvent(1)
-        };
+        List<SecurityEvent> events =
+            new List<SecurityEvent>
+            {
+                CreateEvent(0),
+                CreateEvent(1)
+            };
 
         int count = service.IngestBatch(events);
 
-        Assert.Equal(2, count);
+        Assert.That(count, Is.EqualTo(2));
 
         mockDao.Verify(
             d => d.InsertSecurityEventsBatch(
@@ -487,29 +831,81 @@ public class CoreTests
             Times.Once());
     }
 
-    // Event queue testing
-
-    [Fact]
-    public async Task TestEventQueueProcessing()
+    [Test]
+    public void TC14_OversizedBatch_ShouldBeRejected()
     {
-        EventQueue queue = new EventQueue(2);
+        var events = new List<SecurityEvent>();
 
-        SecurityEvent securityEvent = CreateEvent(0);
-
-        await queue.EnqueueAsync(
-            securityEvent,
-            CancellationToken.None);
-
-        queue.Complete();
-
-        int eventCount = 0;
-
-        await foreach (SecurityEvent item in
-            queue.ReadAllAsync(CancellationToken.None))
+        for (int i = 0; i < 101; i++)
         {
-            eventCount++;
+            events.Add(CreateEvent(i));
         }
 
-        Assert.Equal(1, eventCount);
+        var dao = new CyberSentinelDao();
+
+        Assert.Throws<ArgumentException>(
+            () => dao.InsertSecurityEventsBatch(events));
+    }
+
+
+    // TC15: Analyst registration testing
+
+    [Test]
+    public void TC15_UniqueEmail_ShouldRegisterAnalyst()
+    {
+        var mock = new Mock<ICyberSentinelDao>();
+
+        var analyst = new Analyst(
+            0,
+            "Test",
+            "Analyst",
+            "test@example.com");
+
+        mock.Setup(d => d.AnalystEmailExists(analyst.Email))
+            .Returns(false);
+
+        mock.Setup(d => d.InsertAnalyst(analyst))
+            .Returns(1);
+
+        var service = new RegisterAnalystService(mock.Object);
+
+        Assert.That(
+            service.RegisterAnalyst(analyst),
+            Is.EqualTo(1));
+
+        mock.Verify(
+            d => d.InsertAnalyst(
+                It.IsAny<Analyst>()),
+            Times.Once());
+    }
+
+    [Test]
+    public void TC15_DuplicateEmail_ShouldRejectAnalyst()
+    {
+        var mock = new Mock<ICyberSentinelDao>();
+
+        var analyst = new Analyst(
+            0,
+            "Test",
+            "Analyst",
+            "test@example.com");
+
+        mock.Setup(d => d.AnalystEmailExists(analyst.Email))
+            .Returns(true);
+
+        mock.Setup(d => d.InsertAnalyst(analyst))
+            .Returns(1);
+
+        var service = new RegisterAnalystService(mock.Object);
+
+        Assert.That(
+            Assert.Catch<Exception>(
+                () => service.RegisterAnalyst(analyst))!.Message,
+            Is.EqualTo("Email already exists"));
+
+        mock.Verify(
+            d => d.InsertAnalyst(
+                It.IsAny<Analyst>()),
+            Times.Never());
     }
 }

@@ -13,7 +13,7 @@ namespace Services.Analytics
             TimeSpan staleAfter)
         {
             DateTime now = DateTime.UtcNow;
-
+            // lastEventTime is coming from CorelationState
             return sources
                 .Where(s => s.Status == "Active")
                 .Where(s =>
